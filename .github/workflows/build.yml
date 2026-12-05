@@ -16,6 +16,65 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download Yapin website icon and generate iOS app icons
+        run: |
+          mkdir -p Sources/Yapin/Assets.xcassets/AppIcon.appiconset
+          python3 <<'PY'
+          import html.parser, os, urllib.parse, urllib.request
+          base = "https://www.yapin.g/"
+          class Icons(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.urls=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "link":
+                      a=dict(attrs); rel=a.get("rel","").lower()
+                      if "icon" in rel.split() and a.get("href"):
+                          self.urls.append(a["href"])
+          candidates=[]
+          try:
+              req=urllib.request.Request(base, headers={"User-Agent":"Mozilla/5.0"})
+              html=urllib.request.urlopen(req, timeout=25).read().decode("utf-8","ignore")
+              parser=Icons(); parser.feed(html)
+              candidates += [urllib.parse.urljoin(base,u) for u in parser.urls]
+          except Exception as e:
+              print("Could not read website HTML:", e)
+          candidates += [urllib.parse.urljoin(base,"/favicon.ico")]
+          data=None
+          for url in candidates:
+              try:
+                  req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
+                  data=urllib.request.urlopen(req, timeout=20).read()
+                  if data:
+                      print("Using website icon:", url); break
+              except Exception as e:
+                  print("Icon candidate failed:", url, e)
+          if not data:
+              raise SystemExit("Could not download Yapin's favicon. Check the website or its icon URL.")
+          open(os.path.join(os.environ["RUNNER_TEMP"],"yapin-site-icon"),"wb").write(data)
+          PY
+          ICON="$RUNNER_TEMP/yapin-site-icon"
+          mkdir -p "$RUNNER_TEMP/icon-convert"
+          sips -s format png "$ICON" --out "$RUNNER_TEMP/icon-convert/source.png" >/dev/null
+          python3 <<'PY'
+          import json, os
+          root="Sources/Yapin/Assets.xcassets/AppIcon.appiconset"
+          entries=[]
+          specs=[(20,2,"iphone"),(20,3,"iphone"),(29,2,"iphone"),(29,3,"iphone"),
+                 (40,2,"iphone"),(40,3,"iphone"),(60,2,"iphone"),(60,3,"iphone"),
+                 (20,1,"ipad"),(20,2,"ipad"),(29,1,"ipad"),(29,2,"ipad"),
+                 (40,1,"ipad"),(40,2,"ipad"),(76,1,"ipad"),(76,2,"ipad"),
+                 (83.5,2,"ipad"),(1024,1,"ios-marketing")]
+          for points,scale,idiom in specs:
+              pixels=round(points*scale)
+              name=f"icon-{pixels}.png"
+              os.system(f'sips -z {pixels} {pixels} "$RUNNER_TEMP/icon-convert/source.png" --out "{root}/{name}" >/dev/null')
+              entry={"filename":name,"idiom":idiom,"scale":f"{scale}x","size":f"{points}x{points}"}
+              if points==1024: entry["platform"]="ios"
+              entries.append(entry)
+          with open(os.path.join(root,"Contents.json"),"w") as f:
+              json.dump({"images":entries,"info":{"author":"xcode","version":1}},f,indent=2)
+          PY
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -34,6 +93,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            YAPIN_PUSH_REGISTRATION_URL="${{ vars.YAPIN_PUSH_REGISTRATION_URL }}" \
             build
 
       - name: Package unsigned IPA
