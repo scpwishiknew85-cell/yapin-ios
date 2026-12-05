@@ -24,7 +24,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let token = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
         UserDefaults.standard.set(token, forKey: "YapinAPNsDeviceToken")
 
-        // The site/backend can receive this token when a registration endpoint is configured.
         guard let endpoint = Bundle.main.object(forInfoDictionaryKey: "YapinPushRegistrationURL") as? String,
               let url = URL(string: endpoint), !endpoint.isEmpty else {
             print("Yapin APNs token registered locally; no push registration endpoint configured.")
@@ -45,6 +44,33 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFailToRegisterForRemoteNotificationsWithError error: Error) {
         print("Yapin APNs registration failed: \(error.localizedDescription)")
+    }
+
+    func requestLocalNotificationPermission(completion: @escaping (Bool) -> Void) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            DispatchQueue.main.async {
+                completion(granted)
+            }
+        }
+    }
+
+    func showWebsiteNotification(title: String, body: String, identifier: String?) {
+        let content = UNMutableNotificationContent()
+        content.title = String(title.prefix(120))
+        content.body = String(body.prefix(1000))
+        content.sound = .default
+
+        let safeIdentifier = identifier?
+            .unicodeScalars
+            .filter { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" }
+            .map(String.init)
+            .joined()
+        let request = UNNotificationRequest(
+            identifier: (safeIdentifier?.isEmpty == false ? safeIdentifier! : UUID().uuidString),
+            content: content,
+            trigger: nil
+        )
+        UNUserNotificationCenter.current().add(request)
     }
 
     func application(_ application: UIApplication,
