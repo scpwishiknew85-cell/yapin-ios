@@ -112,7 +112,7 @@ private struct YapinWebView: UIViewRepresentable {
                     let escapedID = id.replacingOccurrences(of: "\\", with: "\\\\")
                         .replacingOccurrences(of: "'", with: "\\'")
                     webView.evaluateJavaScript(
-                        "window.__yapinSetNotificationPermission && window.__yapinSetNotificationPermission('\\(escapedID)', \\(granted ? "true" : "false"));"
+                        "window.__yapinSetNotificationPermission && window.__yapinSetNotificationPermission('\\(escapedID)', \(granted ? "true" : "false"));"
                     )
                 }
             } else if type == "show" {
