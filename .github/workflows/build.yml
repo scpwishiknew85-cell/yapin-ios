@@ -23,43 +23,30 @@ jobs:
         run: |
           mkdir -p Sources/Yapin/Assets.xcassets/AppIcon.appiconset
           python3 <<'PY'
-          import html.parser, os, urllib.parse, urllib.request
-          base = "https://www.yapin.gg/"
-          class Icons(html.parser.HTMLParser):
-              def __init__(self):
-                  super().__init__(); self.urls=[]
-              def handle_starttag(self, tag, attrs):
-                  if tag.lower() == "link":
-                      a=dict(attrs); rel=a.get("rel","").lower()
-                      if "icon" in rel.split() and a.get("href"):
-                          self.urls.append(a["href"])
-          candidates=[]
-          try:
-              req=urllib.request.Request(base, headers={"User-Agent":"Mozilla/5.0"})
-              html=urllib.request.urlopen(req, timeout=25).read().decode("utf-8","ignore")
-              parser=Icons(); parser.feed(html)
-              candidates += [urllib.parse.urljoin(base,u) for u in parser.urls]
-          except Exception as e:
-              print("Could not read website HTML:", e)
-          candidates += [urllib.parse.urljoin(base,"/favicon.ico")]
-          data=None
-          for url in candidates:
-              try:
-                  req=urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
-                  data=urllib.request.urlopen(req, timeout=20).read()
-                  if data:
-                      print("Using website icon:", url); break
-              except Exception as e:
-                  print("Icon candidate failed:", url, e)
-          if not data:
-              raise SystemExit("Could not download Yapin's favicon. Check the website or its icon URL.")
-          open(os.path.join(os.environ["RUNNER_TEMP"],"yapin-site-icon"),"wb").write(data)
+          import os, urllib.request
+          url = "https://www.yapin.gg/favicon.ico?favicon.1tdwy6cbrc_8f.ico"
+          req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0","Accept":"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"})
+          data = urllib.request.urlopen(req, timeout=30).read()
+          if data.startswith(b"\\x00\\x00\\x01\\x00"):
+              ext = "ico"
+          elif data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+              ext = "png"
+          elif data.startswith(b"\\xff\\xd8\\xff"):
+              ext = "jpg"
+          else:
+              raise SystemExit("Yapin favicon response is not a recognized ICO, PNG, or JPEG image. First bytes: " + repr(data[:24]))
+          path = os.path.join(os.environ["RUNNER_TEMP"], "yapin-site-icon." + ext)
+          with open(path, "wb") as f:
+              f.write(data)
+          print("Using Yapin icon:", url)
+          print("Saved validated image:", path, "bytes:", len(data))
           PY
-          ICON="$RUNNER_TEMP/yapin-site-icon"
+          ICON="$(find "$RUNNER_TEMP" -maxdepth 1 -name 'yapin-site-icon.*' -print -quit)"
+          test -n "$ICON"
           mkdir -p "$RUNNER_TEMP/icon-convert"
           magick "$ICON[0]" -background none -alpha on -resize 1024x1024^ -gravity center -extent 1024x1024 "$RUNNER_TEMP/icon-convert/source.png"
           python3 <<'PY'
-          import json, os
+          import json, os, subprocess
           root="Sources/Yapin/Assets.xcassets/AppIcon.appiconset"
           entries=[]
           specs=[(20,2,"iphone"),(20,3,"iphone"),(29,2,"iphone"),(29,3,"iphone"),
@@ -70,7 +57,7 @@ jobs:
           for points,scale,idiom in specs:
               pixels=round(points*scale)
               name=f"icon-{pixels}.png"
-              os.system(f'magick "$RUNNER_TEMP/icon-convert/source.png" -resize {pixels}x{pixels}! "{root}/{name}"')
+              subprocess.run(["magick",os.path.join(os.environ["RUNNER_TEMP"],"icon-convert","source.png"),"-resize",f"{pixels}x{pixels}!",os.path.join(root,name)],check=True)
               entry={"filename":name,"idiom":idiom,"scale":f"{scale}x","size":f"{points}x{points}"}
               if points==1024: entry["platform"]="ios"
               entries.append(entry)
