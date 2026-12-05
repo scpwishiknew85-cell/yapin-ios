@@ -27,7 +27,7 @@ private struct YapinWebView: UIViewRepresentable {
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.load(URLRequest(url: URL(string: "https://www.yapin.g")!))
+        webView.load(URLRequest(url: URL(string: "https://www.yapin.gg")!))
         return webView
     }
 
