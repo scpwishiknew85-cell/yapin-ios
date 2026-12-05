@@ -1,0 +1,27 @@
+name: Yapin
+options:
+  bundleIdPrefix: com.yapin
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Yapin:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Yapin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yapin.ios
+        PRODUCT_NAME: Yapin
+        INFOPLIST_KEY_CFBundleDisplayName: Yapin
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+        DEVELOPMENT_TEAM: "$(APPLE_TEAM_ID)"
+        PROVISIONING_PROFILE_SPECIFIER: "$(PROVISIONING_PROFILE_NAME)"
