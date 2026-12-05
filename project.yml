@@ -18,6 +18,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yapin.ios
         PRODUCT_NAME: Yapin
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: Yapin
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_YapinPushRegistrationURL: $(YAPIN_PUSH_REGISTRATION_URL)
