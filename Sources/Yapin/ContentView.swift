@@ -87,7 +87,7 @@ private struct YapinWebView: UIViewRepresentable {
                 UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
                     let value = granted ? "granted" : "denied"
                     DispatchQueue.main.async {
-                        message.webView?.evaluateJavaScript("window.__yapinResolvePermission && window.__yapinResolvePermission('(value)')")
+                        message.webView?.evaluateJavaScript("window.__yapinResolvePermission && window.__yapinResolvePermission('" + value + "')")
                     }
                 }
             case "notification":
