@@ -27,11 +27,11 @@ jobs:
           url = "https://www.yapin.gg/favicon.ico?favicon.1tdwy6cbrc_8f.ico"
           req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0","Accept":"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"})
           data = urllib.request.urlopen(req, timeout=30).read()
-          if data.startswith(b"\\x00\\x00\\x01\\x00"):
+          if data.startswith(bytes.fromhex("00000100")):
               ext = "ico"
-          elif data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+          elif data.startswith(bytes.fromhex("89504e470d0a1a0a")):
               ext = "png"
-          elif data.startswith(b"\\xff\\xd8\\xff"):
+          elif data.startswith(bytes.fromhex("ffd8ff")):
               ext = "jpg"
           else:
               raise SystemExit("Yapin favicon response is not a recognized ICO, PNG, or JPEG image. First bytes: " + repr(data[:24]))
