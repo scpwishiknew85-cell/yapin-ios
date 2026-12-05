@@ -16,12 +16,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install image converter
+        run: brew install imagemagick
+
       - name: Download Yapin website icon and generate iOS app icons
         run: |
           mkdir -p Sources/Yapin/Assets.xcassets/AppIcon.appiconset
           python3 <<'PY'
           import html.parser, os, urllib.parse, urllib.request
-          base = "https://www.yapin.g/"
+          base = "https://www.yapin.gg/"
           class Icons(html.parser.HTMLParser):
               def __init__(self):
                   super().__init__(); self.urls=[]
@@ -54,7 +57,7 @@ jobs:
           PY
           ICON="$RUNNER_TEMP/yapin-site-icon"
           mkdir -p "$RUNNER_TEMP/icon-convert"
-          sips -s format png "$ICON" --out "$RUNNER_TEMP/icon-convert/source.png" >/dev/null
+          magick "$ICON[0]" -background none -alpha on -resize 1024x1024^ -gravity center -extent 1024x1024 "$RUNNER_TEMP/icon-convert/source.png"
           python3 <<'PY'
           import json, os
           root="Sources/Yapin/Assets.xcassets/AppIcon.appiconset"
@@ -67,7 +70,7 @@ jobs:
           for points,scale,idiom in specs:
               pixels=round(points*scale)
               name=f"icon-{pixels}.png"
-              os.system(f'sips -z {pixels} {pixels} "$RUNNER_TEMP/icon-convert/source.png" --out "{root}/{name}" >/dev/null')
+              os.system(f'magick "$RUNNER_TEMP/icon-convert/source.png" -resize {pixels}x{pixels}! "{root}/{name}"')
               entry={"filename":name,"idiom":idiom,"scale":f"{scale}x","size":f"{points}x{points}"}
               if points==1024: entry["platform"]="ios"
               entries.append(entry)
